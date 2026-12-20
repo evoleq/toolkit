@@ -231,7 +231,7 @@ All operations here are *pure value transformations* and hence not `suspend`. An
 - No HKT type syntax, general typeclass system, natural-transformation API or compiler modification here.
 - No `@Lensify` KSP changes; read-only optics and KSP warnings need a separate verified fix.
 - No automatic rewrite/migration of Solyton or its helpers.
-- No publishing choice (JitPack/Maven Central), artifact coordinates, license or release has been finalized.
+- No publishing choice (JitPack/Maven Central), artifact coordinates or release has been finalized; Apache-2.0 is the project license.
 - Next candidate slices: **effects/Storage**, optional `SuspendState` and cancellation-safe helpers; structured lens-law testing helpers; keyed conflict policies if application evidence warrants them.
 
 ## Work log

@@ -23,10 +23,9 @@ For recovery, dispatch Central publishing with the existing tag and, if needed, 
 
 1. Verify the DNS ownership challenge for `evoleq.org` with Sonatype and
    confirm `org.evoleq.toolkit` is in the verified Portal namespace.
-2. **Decide the public distribution license.** This repository does not yet
-   contain a license declaration. Do not invent a license in a POM.
-   Set repository Actions variables `CENTRAL_LICENSE_NAME` and
-   `CENTRAL_LICENSE_URL` (HTTPS, with the real chosen license).
+2. **Verify the Apache-2.0 distribution license and notices.** The root LICENSE
+   is authoritative, and the Gradle publication POM declares the same license.
+   Check all bundled dependencies and notices before public distribution.
 3. Create a Sonatype Central Portal publishing token and configure GitHub
    **environment** `maven-central` (recommended: required reviewers).
    Store `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` as environment secrets
@@ -60,11 +59,9 @@ the root+JVM publication tasks instead of all Linux tasks.
 ```bash
 python3 -m unittest discover -s scripts/tests -v
 python3 scripts/release.py validate
-# Set CENTRAL_SIGNING_KEY and CENTRAL_SIGNING_PASSWORD, and real license metadata:
+# Set CENTRAL_SIGNING_KEY and CENTRAL_SIGNING_PASSWORD:
 export CENTRAL_PUBLISHING=true
 export RELEASE_VERSION=0.2.0
-export CENTRAL_LICENSE_NAME="your chosen license"
-export CENTRAL_LICENSE_URL="https://example.org/your-chosen-license"
 gradle --no-daemon $(python3 scripts/central_publication_tasks.py linux)
 python3 scripts/central_bundle.py verify --version 0.2.0 --scope linux
 ```

@@ -52,7 +52,7 @@ upstream dependency resolution works without it. Stable builds should not
 depend indefinitely on a development repository.
 
 No credentials, signing, webhook or Maven Central publication is configured.
-The final public license decision is still open.
+The project license is Apache-2.0; see the repository root LICENSE.
 
 ## Smoke verification
 

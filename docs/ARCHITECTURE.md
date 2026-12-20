@@ -125,7 +125,7 @@ Pure type operations, lenses, collection transformations and function compositio
 3. **Runtime core:** Reader/Writer/Selection/Lens and their `*` rules. Keep lawfulness explicit; `Selection` is composable without pretending to be a lawful Lens.
 4. **KSP modernization:** isolate fp-axioms warnings with real logs; design proper signature diagnostics rather than generated `TODO()`.
 5. **Language experiment:** compare a small source-generating DSL with deeper compiler modifications, without conflating them.
-6. **Release:** decide LICENSE (Apache-2.0 proposed; not yet adopted), artifact coordinates and publishing channel **later**. No JitPack/Maven Central decision has been taken.
+6. **Release:** verify Apache-2.0 notices, artifact coordinates and publishing channel **later**. No JitPack/Maven Central decision has been taken.
 
 ## Evidence, links and protocol
 

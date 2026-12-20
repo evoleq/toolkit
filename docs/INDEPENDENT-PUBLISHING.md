@@ -1,6 +1,6 @@
 # Independent publishing identity — Evoleq ToolKit
 
-**Status: multi-platform Maven Central staging configured; live publishing requires verified namespace, a real license and maintainer-controlled deployment.**
+**Status: multi-platform Maven Central staging configured; live publishing requires verified namespace, verified Apache-2.0 metadata and maintainer-controlled deployment.**
 
 The artifact identity must not depend on GitHub. Our desired Maven Central namespace is `org.evoleq.toolkit` (requires verification of control of a suitable parent namespace such as `org.evoleq`); the target group is decoupled from `evoleq/toolkit` as a GitHub repository and from the `evoleq.toolkit.*` Kotlin package root.
 

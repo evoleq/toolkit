@@ -244,8 +244,6 @@ jobs:
         env:
           CENTRAL_PUBLISHING: 'true'
           RELEASE_VERSION: '0.0.1'
-          CENTRAL_LICENSE_NAME: 'TEST ONLY - not for publication'
-          CENTRAL_LICENSE_URL: 'https://example.org/test-only'
           CENTRAL_SIGNING_PASSWORD: ''
         run: |
           gradle --no-daemon $(python scripts/central_publication_tasks.py linux)

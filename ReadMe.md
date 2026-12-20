@@ -77,7 +77,7 @@ gradle :toolkit-type-algebra:jvmTest :toolkit-type-algebra:jsNodeTest \
 
 For the JS tests, Kotlin/Gradle downloads the required Node.js environment when necessary. Gradle is pinned in CI; a Gradle wrapper can be added after the initial build has been verified.
 
-**Platform targets:** Both modules declare JVM, JavaScript/Node.js, WebAssembly/Node.js, Android, Linux, Windows, iOS and macOS. The [platform matrix](docs/MULTIPLATFORM.md) specifies exact architectures, host requirements and what CI really verifies. **CI validates all integrated modules and publishes no artifacts to Maven Central.** Experimental JitPack publication of tagged source is available on demand, but remote JitPack and cross-platform artifact verification are still pending. The final license remains open.
+**Platform targets:** Both modules declare JVM, JavaScript/Node.js, WebAssembly/Node.js, Android, Linux, Windows, iOS and macOS. The [platform matrix](docs/MULTIPLATFORM.md) specifies exact architectures, host requirements and what CI really verifies. **CI validates all integrated modules and publishes no artifacts to Maven Central.** Experimental JitPack publication of tagged source is available on demand, but remote JitPack and cross-platform artifact verification are still pending. The project is licensed under Apache-2.0; see [LICENSE](LICENSE).
 
 ## Runtime-composable plugins (new research slice)
 

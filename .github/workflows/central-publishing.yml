@@ -54,16 +54,10 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
-          CENTRAL_LICENSE_NAME: ${{ vars.CENTRAL_LICENSE_NAME }}
-          CENTRAL_LICENSE_URL: ${{ vars.CENTRAL_LICENSE_URL }}
         run: |
           set -euo pipefail
           if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "Expected stable annotated tag vMAJOR.MINOR.PATCH" >&2
-            exit 1
-          fi
-          if [[ -z "$CENTRAL_LICENSE_NAME" || "$CENTRAL_LICENSE_URL" != https://* ]]; then
-            echo "Set actual distribution license via CENTRAL_LICENSE_NAME and CENTRAL_LICENSE_URL variables." >&2
             exit 1
           fi
           git fetch origin master --tags
@@ -126,8 +120,6 @@ jobs:
         env:
           CENTRAL_PUBLISHING: 'true'
           RELEASE_VERSION: ${{ needs.verify.outputs.version }}
-          CENTRAL_LICENSE_NAME: ${{ vars.CENTRAL_LICENSE_NAME }}
-          CENTRAL_LICENSE_URL: ${{ vars.CENTRAL_LICENSE_URL }}
           CENTRAL_SIGNING_KEY: ${{ secrets.CENTRAL_SIGNING_KEY }}
           CENTRAL_SIGNING_PASSWORD: ${{ secrets.CENTRAL_SIGNING_PASSWORD }}
           HOST: ${{ matrix.host }}

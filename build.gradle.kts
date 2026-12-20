@@ -56,14 +56,8 @@ subprojects {
             }
         }
         pluginManager.withPlugin("maven-publish") {
-            val licenseName = providers.gradleProperty("centralLicenseName")
-                .orElse(providers.environmentVariable("CENTRAL_LICENSE_NAME")).orNull
-            val licenseUrl = providers.gradleProperty("centralLicenseUrl")
-                .orElse(providers.environmentVariable("CENTRAL_LICENSE_URL")).orNull
-            check(!licenseName.isNullOrBlank() && !licenseUrl.isNullOrBlank()) {
-                "Choose and configure a real distribution license before Central publication"
-            }
-            check(licenseUrl.startsWith("https://")) { "Central license URL must use HTTPS" }
+            val licenseName = "The Apache License, Version 2.0"
+            val licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0"
 
             val publishing = extensions.getByType(PublishingExtension::class.java)
             publishing.repositories.maven {
