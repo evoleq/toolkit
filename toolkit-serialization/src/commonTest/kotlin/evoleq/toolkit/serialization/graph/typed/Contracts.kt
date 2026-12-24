@@ -51,7 +51,7 @@ internal data class DuplicateParent(val child: String, val firstRecord: String, 
     Rejected(Step.UNIQUE_PARENT, child)
 internal data class Cycle(val repeated: String) : Rejected(Step.FOREST, repeated)
 
-internal inline fun <T, R> Reading<T>.then(next: (T) -> Reading<R>): Reading<R> = when (this) {
+internal fun <T, R> Reading<T>.then(next: (T) -> Reading<R>): Reading<R> = when (this) {
     is Read -> next(value)
     is Rejected -> this
 }

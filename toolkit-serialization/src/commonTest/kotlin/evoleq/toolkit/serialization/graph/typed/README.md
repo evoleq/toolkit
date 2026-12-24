@@ -71,8 +71,7 @@ checks, constructors and test helpers. These are static counts.
   and O(N + R) temporary space with fixed roles and ordinary hash costs.
 
 Post-red implementation took roughly five minutes of elapsed role time.
-Per-variant timings, independent traces, corrections and operator effort
-remain unmeasured. No further human decision was needed for implementation.
+Per-variant timings, independent traces and operator effort remain unmeasured.
 Prefer direct if extra navigation removes no repeated reasoning. No measured
 effort benefit or adoption decision follows from the counts.
 
@@ -85,10 +84,16 @@ Under `export LC_ALL=C` in this directory, `sha256sum *.kt | sha256sum` gave
 `bcf516cb9011e3286c6db2d43c4ce0ecfeb9d3b7e0cecd6d70abedb37a4c99e4` at red.
 The five frozen files still give `sha256sum *Test.kt | sha256sum` =
 `c3eb2ea5a59f03522e880598524c5842f6f3989bfb8c6ba05f5fef5870bd0603`.
-The ten Kotlin files submitted for verification give `sha256sum *.kt | sha256sum` =
+At operator checkpoint `6bac334`, `sha256sum *.kt | sha256sum` gave
 `84889c9ee6b4ef1fe26d11864d4abb26196a0b8582539bb2d75217d309e12e45`.
+The operator reported 76/76 passing on JVM, JS IR Node, wasmJs Node and
+Android host. On linuxX64, 63/76 passed. Nine casts from LabelSubject to
+NoteOnLabel failed and four expected OWNER rejections returned Read(LabelSubject).
 
-All eleven targets are declared. Candidate compilation and execution counts
+At the operator's suggestion, the only Kotlin change removes `inline` from
+`Reading.then`. The cause remains unknown. The new Kotlin digest is
+`53421cae586ee7df207ca4c078e8a62f8a2d6566de89ecad6484ba9bdec17a94`.
+All eleven targets are declared. Recheck compilation and execution results
 are pending separately for JVM, JS IR Node, wasmJs Node, linuxX64, Android
 SDK host, mingwX64, macosX64, macosArm64, iosX64 and iosSimulatorArm64
 simulators and iosArm64 device. Exceptions require owner agreement.
