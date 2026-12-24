@@ -71,9 +71,9 @@ checks, constructors and test helpers. These are static counts.
   and O(N + R) temporary space with fixed roles and ordinary hash costs.
 
 Post-red implementation took roughly five minutes of elapsed role time.
-Per-variant timings, independent traces and operator effort remain unmeasured.
-Prefer direct if extra navigation removes no repeated reasoning. No measured
-effort benefit or adoption decision follows from the counts.
+Role receipts cover the experiment as a whole. Separate timings and
+operator effort per variant are unavailable. These static counts
+do not establish reduced effort or justify adoption.
 
 ## Operator evidence
 
@@ -93,10 +93,46 @@ NoteOnLabel failed and four expected OWNER rejections returned Read(LabelSubject
 At the operator's suggestion, the only Kotlin change removes `inline` from
 `Reading.then`. The cause remains unknown. The new Kotlin digest is
 `53421cae586ee7df207ca4c078e8a62f8a2d6566de89ecad6484ba9bdec17a94`.
-All eleven targets are declared. Recheck compilation and execution results
-are pending separately for JVM, JS IR Node, wasmJs Node, linuxX64, Android
-SDK host, mingwX64, macosX64, macosArm64, iosX64 and iosSimulatorArm64
-simulators and iosArm64 device. Exceptions require owner agreement.
+
+### Verified checkpoint `801b904`
+
+The operator verified the correction with frozen tests. All 76 tests passed
+on each of JVM, JS IR Node, Wasm Node, Linux x64 and Android Host, with no
+skips. Android evidence is host execution. No compiler cause has been established
+for the earlier Linux failures.
+
+A separate exchange probe passed on each of these five targets. It used
+JVM-generated structural and external JSON pairs for the diagram with an
+ordered prefix and for equipment. Checks covered re-encoding, typed results
+from both readers and the external interpretation. These results are separate
+from the 76-test counts.
+
+All eleven targets are declared. Gradle test compilation succeeded with test
+KLIBs for mingwX64, macosArm64, macosX64, iosX64, iosSimulatorArm64 and iosArm64.
+The mingwX64 and macosArm64 tasks were up-to-date from an interrupted build.
+Execution and exchange remain unverified on these six targets. Compilation
+alone establishes neither.
+
+## Independent comparison and limits
+
+The supplied independent, read-only Breed comparison on `801b904` found no
+blocking source contradiction. For these two uses it favored Direct with the
+shared Context and separate global validation. Composed requires more
+navigation but reuses `readComment`. Retain it for comparison. No reduction
+in reasoning time or total effort has been established.
+
+The host must bind the actual snapshot to its document and revision identity.
+A reversed route passes with the same binding. The binding alone does not
+establish snapshot correspondence. Local results remain path-specific. Global
+validation is separate, and neither grants execution authority.
+
+## Round 34 owner decision
+
+Direct is the provisional reference. Composed remains available for comparison.
+The owner deferred execution and exchange on the six outstanding targets
+for this experiment only. Production and release readiness remain open.
+
+The [extension study](extension-study.md) awaits owner approval.
 
 ### Separate cross-runtime probe
 
