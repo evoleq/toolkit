@@ -29,3 +29,5 @@ For browser persistence, begin with a typed in-memory port and actual Solyton pr
 **First implementation step recommended:** a pure routing kernel and a two-machine proof (routing vs Store processor) before committing to a shared runner abstraction. Then an optional Compose adapter with one Solyton integration fixture.
 
 These plans deliberately do not change the running Solyton frontend or declare its existing implementation defective without a demonstrated regression.
+
+The [graph module plan](GRAPH-MPP.md) is a separate, unstarted mission.

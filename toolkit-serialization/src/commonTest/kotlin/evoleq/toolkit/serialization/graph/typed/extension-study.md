@@ -1,6 +1,6 @@
 # Does one more reply justify a reusable step?
 
-**Prepared only. Await explicit owner approval before any allocation or run.**
+**Deferred by the owner after UI 004.0.a. No start authorized.**
 Source baseline for both arms is ToolKit `801b9046a9741eb2a1fd45482453d9de2b69bc6a`.
 The [previous comparison](README.md) selected Direct provisionally. Composed remains a candidate.
 This is a small paired exploratory study. It grants no production, CI, merge or publication authority.
