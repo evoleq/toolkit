@@ -1,9 +1,29 @@
 # UI 004.0.a.1 · Direct comments and independent arrows
 
 Test-only alternative C on ToolKit `ac68d0a`. The [A/B comparison](README.md) remains
-unchanged. The owner has yet to select a model.
+unchanged. The owner selected generalized C for further planning.
 
-## Decision for the owner
+## Owner decision after the comparison
+
+Both a comment and a graph are interpretations of an addressable element.
+The application supplies their meaning. A direct reference can attach an
+element to a subject. A relationship that needs independent identity uses
+an identified arrow. Labels and graphs can be endpoints when allowed by
+the applicable rules.
+
+For example, one element can occur as the target of an arrow and as the
+owner of a collection through explicit containment relations. Use the same
+identity in both roles. Keep group membership distinct from graph containment.
+Keep graph scope explicit so equal local IDs remain distinguishable.
+The interpretation defines which relations count as containment and which
+invariants apply. A group remains a special node in the editor.
+
+This decision describes the next design. The measured fixture below still
+uses Comment, GraphRef and explicit graph lists. Its local and direct-child
+resolution checks establish the tested scope. They do not establish a
+universal restriction or verify a generalized implementation.
+
+## Original comparison and recommendation
 
 Prefer **C** for planning if comments on labels and graph endpoints belong in
 scope. Only C supports both directly. It keeps A's record count for simple
