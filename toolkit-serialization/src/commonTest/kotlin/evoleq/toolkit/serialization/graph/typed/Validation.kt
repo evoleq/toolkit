@@ -8,7 +8,7 @@ internal data class ValidatedDiagram private constructor(val binding: Binding) {
         fun validate(c: Context): Reading<ValidatedDiagram> {
             c.contextProblem("diagram")?.let { return it }
             val records = mutableListOf<Containment>()
-            for (id in c.snapshot.elements().map { it.id }.sorted()) {
+            for (id in c.elementIds().sorted()) {
                 when (val result = c.rowWithReferences(id, Step.ELEMENT)) {
                     is Rejected -> return result
                     is Read -> if (result.value.kind == Kind.CONTAINS) {

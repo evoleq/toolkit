@@ -1,6 +1,7 @@
 package evoleq.toolkit.serialization.graph.typed
 
-import evoleq.toolkit.serialization.graph.general.Snapshot
+import evoleq.toolkit.graph.Snapshot as GraphSnapshot
+import evoleq.toolkit.serialization.graph.general.Snapshot as SerializationSnapshot
 import evoleq.toolkit.serialization.graph.typed.Kind.*
 
 private fun Interpretation.detached() = copy(
@@ -16,11 +17,29 @@ internal enum class Kind(val arity: Int, val vocabulary: String = "diagram") {
 
 internal class Row(val kind: Kind, val refs: List<String>)
 
-internal class Context(val snapshot: Snapshot, val binding: Binding, input: Interpretation) {
+internal class Context private constructor(
+    private val ids: () -> List<String>,
+    private val references: (String) -> List<String>?,
+    val binding: Binding,
+    input: Interpretation
+) {
+    constructor(snapshot: SerializationSnapshot, binding: Binding, input: Interpretation) : this(
+        { snapshot.elements().map { it.id } }, snapshot::get, binding, input
+    )
+
+    constructor(snapshot: GraphSnapshot, binding: Binding, input: Interpretation) : this(
+        { snapshot.elements().map { it.id } }, snapshot::get, binding, input
+    )
+
     private val captured = input.detached()
     private val assignments = captured.assignments.groupBy { it.id }
 
     fun interpretation(): Interpretation = captured.detached()
+
+    fun elementIds(): List<String> = ids()
+
+    fun structure(): List<Pair<String, List<String>>> =
+        ids().map { id -> id to checkNotNull(references(id)) }
 
     fun contextProblem(vocabulary: String): Rejected? = when {
         binding != captured.binding -> WrongContext(binding, captured.binding)
@@ -34,7 +53,7 @@ internal class Context(val snapshot: Snapshot, val binding: Binding, input: Inte
         contextProblem(expected?.vocabulary ?: "diagram")?.let { return it }
         val scope = captured.scopes[id]
         if (scope != binding.scope) return ForeignScope(step, id, binding.scope, scope)
-        val refs = snapshot[id] ?: return MissingId(step, id)
+        val refs = references(id) ?: return MissingId(step, id)
         val candidates = assignments[id] ?: return MissingRole(step, id)
         if (candidates.size != 1) return AmbiguousRole(step, id, candidates.size)
         val name = candidates[0].role
