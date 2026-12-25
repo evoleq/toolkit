@@ -19,4 +19,6 @@ dependencies {
     implementation("com.github.evoleq.mathcat:toolkit-routing:v0.0.0-smoke")
     implementation("com.github.evoleq.mathcat:toolkit-evolution:v0.0.0-smoke")
     implementation("com.github.evoleq.mathcat:toolkit-evolution-runtime:v0.0.0-smoke")
+    implementation("com.github.evoleq.mathcat:toolkit-graph:v0.0.0-smoke")
+    implementation("com.github.evoleq.mathcat:toolkit-graph-json:v0.0.0-smoke")
 }

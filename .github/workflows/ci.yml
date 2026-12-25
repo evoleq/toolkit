@@ -29,6 +29,10 @@ jobs:
       - name: Compile and test portable targets
         run: |
           gradle --no-daemon \
+            :toolkit-graph:jvmTest :toolkit-graph:jsNodeTest \
+            :toolkit-graph:wasmJsNodeTest :toolkit-graph:linuxX64Test \
+            :toolkit-graph-json:jvmTest :toolkit-graph-json:jsNodeTest \
+            :toolkit-graph-json:wasmJsNodeTest :toolkit-graph-json:linuxX64Test \
             :toolkit-type-algebra:jvmTest :toolkit-type-algebra:jsNodeTest \
             :toolkit-type-algebra:wasmJsNodeTest :toolkit-type-algebra:linuxX64Test \
             :toolkit-core:jvmTest :toolkit-core:jsNodeTest \
@@ -87,6 +91,8 @@ jobs:
           gradle-version: '9.2.1'
       - name: Compile Android KMP targets
         run: gradle --no-daemon :toolkit-type-algebra:compileAndroidMain :toolkit-core:compileAndroidMain :toolkit-store:compileAndroidMain :toolkit-actions:compileAndroidMain :toolkit-api:compileAndroidMain :toolkit-result:compileAndroidMain :toolkit-serialization:compileAndroidMain :toolkit-ktorx:compileAndroidMain :toolkit-middleware:compileAndroidMain :toolkit-plugins:compileAndroidMain :toolkit-plugins-actions:compileAndroidMain :toolkit-routing:compileAndroidMain :toolkit-evolution:compileAndroidMain :toolkit-evolution-runtime:compileAndroidMain
+      - name: Compile graph Android KMP targets
+        run: gradle --no-daemon :toolkit-graph:compileAndroidMain :toolkit-graph-json:compileAndroidMain
 
   apple:
     name: iOS + macOS Native
@@ -138,6 +144,15 @@ jobs:
             :toolkit-evolution:macosX64Test \
             :toolkit-evolution-runtime:compileKotlinIosArm64 :toolkit-evolution-runtime:compileKotlinIosSimulatorArm64 \
             :toolkit-evolution-runtime:macosX64Test
+      - name: Compile and test graph Apple targets
+        run: |
+          gradle --no-daemon \
+            :toolkit-graph:compileKotlinIosX64 :toolkit-graph:compileKotlinIosArm64 \
+            :toolkit-graph:compileKotlinIosSimulatorArm64 :toolkit-graph:compileKotlinMacosArm64 \
+            :toolkit-graph:macosX64Test \
+            :toolkit-graph-json:compileKotlinIosX64 :toolkit-graph-json:compileKotlinIosArm64 \
+            :toolkit-graph-json:compileKotlinIosSimulatorArm64 :toolkit-graph-json:compileKotlinMacosArm64 \
+            :toolkit-graph-json:macosX64Test
 
   windows:
     name: Windows Native
@@ -154,6 +169,8 @@ jobs:
       - name: Test mingwX64
         shell: pwsh
         run: gradle --no-daemon :toolkit-type-algebra:mingwX64Test :toolkit-core:mingwX64Test :toolkit-store:mingwX64Test :toolkit-actions:mingwX64Test :toolkit-api:mingwX64Test :toolkit-result:mingwX64Test :toolkit-serialization:mingwX64Test :toolkit-ktorx:mingwX64Test :toolkit-middleware:mingwX64Test :toolkit-plugins:mingwX64Test :toolkit-plugins-actions:mingwX64Test :toolkit-routing:mingwX64Test :toolkit-evolution:mingwX64Test :toolkit-evolution-runtime:mingwX64Test
+      - name: Test graph Windows target
+        run: gradle --no-daemon :toolkit-graph:mingwX64Test :toolkit-graph-json:mingwX64Test
   
   publication:
     name: Publish JVM variants and compile an external consumer
@@ -203,7 +220,11 @@ jobs:
             :toolkit-evolution-runtime:publishJvmPublicationToMavenLocal \
             :toolkit-context:publishToMavenLocal \
             :toolkit-transform:publishToMavenLocal \
-            :toolkit-serialization-ksp:publishToMavenLocal
+            :toolkit-serialization-ksp:publishToMavenLocal \
+            :toolkit-graph:publishKotlinMultiplatformPublicationToMavenLocal \
+            :toolkit-graph:publishJvmPublicationToMavenLocal \
+            :toolkit-graph-json:publishKotlinMultiplatformPublicationToMavenLocal \
+            :toolkit-graph-json:publishJvmPublicationToMavenLocal
       - name: Verify Maven metadata and internal coordinates
         run: python3 scripts/verify_published_jvm.py v0.0.0-smoke
       - name: Compile independent JVM consumer using Maven Local

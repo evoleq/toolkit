@@ -113,6 +113,16 @@
         "toolkit-evolution": "same-release"
       },
       "publication": "kmp"
+    },
+    "toolkit-graph": {
+      "requires": {},
+      "publication": "kmp"
+    },
+    "toolkit-graph-json": {
+      "requires": {
+        "toolkit-graph": "same-release"
+      },
+      "publication": "kmp"
     }
   }
 }
