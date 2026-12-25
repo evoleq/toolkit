@@ -54,6 +54,20 @@ class SnapshotTest {
         assertEquals(false, graph == snapshot(Element("target"), Element("source", listOf("target"))))
     }
 
+    @Test fun equalityIsStructuralAndPolicyStillControlsUpdates() {
+        val rows = listOf(Element("required"), Element("optional"))
+        val accepting = assertIs<GraphResult.Success<Snapshot>>(Snapshot.of(rows)).value
+        val requiringOptional = assertIs<GraphResult.Success<Snapshot>>(
+            Snapshot.of(rows) { candidate -> require(candidate.any { it.id == "optional" }) }
+        ).value
+
+        assertEquals(accepting, requiringOptional)
+        assertEquals(accepting.hashCode(), requiringOptional.hashCode())
+        assertIs<GraphResult.Success<Snapshot>>(accepting.remove(listOf("optional")))
+        assertFailsWith<IllegalArgumentException> { requiringOptional.remove(listOf("optional")) }
+        assertEquals(rows, requiringOptional.elements())
+    }
+
     @Test fun removalIsAtomicClosedAndDoesNotCascade() {
         val graph = snapshot(Element("a", listOf("b")), Element("b", listOf("a")), Element("keep"))
         assertEquals(

@@ -95,9 +95,12 @@ class ContextTest {
         (exported.assignments as? MutableList<Assignment>)?.clear()
         (exported.scopes as? MutableMap<String, String>)?.clear()
         assertEquals(wire, Json.encodeToString(captured.interpretation()))
-        val structural = captured.snapshot.encode()
+        val structural = Snapshot.of(captured.structure().map { (id, refs) -> Element(id, refs) }).encode()
         val replay = Context(Snapshot.decode(structural), diagram, Json.decodeFromString<Interpretation>(wire))
-        assertEquals(structural, replay.snapshot.encode())
+        assertEquals(
+            structural,
+            Snapshot.of(replay.structure().map { (id, refs) -> Element(id, refs) }).encode()
+        )
         assertEquals(wire, Json.encodeToString(replay.interpretation()))
         assertEquals(listOf("transfer", "unknown", "transfer"), replay.interpretation().prefix)
         for (reader in listOf(Direct, Composed)) {

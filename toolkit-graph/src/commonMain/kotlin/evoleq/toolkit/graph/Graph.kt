@@ -25,6 +25,8 @@ sealed interface GraphProblem {
 /**
  * Immutable finite structure with unique nonblank identities and closed references.
  * Enumeration and equality preserve element order and each element's reference order.
+ * Equality and hashCode are structural and exclude [GraphPolicy]; equal snapshots may therefore have
+ * different policy-driven update outcomes.
  * Construction takes O(n + r) time and space for n elements and r references.
  */
 class Snapshot private constructor(
