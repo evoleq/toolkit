@@ -76,10 +76,24 @@ infix fun <L, A, B> Either<L, A>.bindRight(f: (A) -> Either<L, B>): Either<L, B>
 infix fun <R, A, B> Either<A, R>.bindLeft(f: (A) -> Either<B, R>): Either<B, R> =
     mapLeft(f).multRight()
 
-/** Apply a Right function to a Right value, preserving the first Left. */
+/**
+ * Curried application. A bare Right fixes L to Nothing before the value arrives;
+ * widen the receiver first, or use the direct overload to infer from both operands.
+ */
 fun <L, A, B> Either<L, (A) -> B>.applyRight(): (Either<L, A>) -> Either<L, B> =
-    { value -> this bindRight { f -> value mapRight f } }
+    { value -> this.applyRight(value) }
 
-/** Apply a Left function to a Left value, preserving the first Right. */
+/** Apply a Right function to a Right value, preserving the function's Left first. */
+fun <L, A, B> Either<L, (A) -> B>.applyRight(value: Either<L, A>): Either<L, B> =
+    this bindRight { f -> value mapRight f }
+
+/**
+ * Curried application. A bare Left fixes R to Nothing before the value arrives;
+ * the direct overload lets both operands determine the rejection type instead.
+ */
 fun <R, A, B> Either<(A) -> B, R>.applyLeft(): (Either<A, R>) -> Either<B, R> =
-    { value -> this bindLeft { f -> value mapLeft f } }
+    { value -> this.applyLeft(value) }
+
+/** Apply a Left function to a Left value, preserving the function's Right first. */
+fun <R, A, B> Either<(A) -> B, R>.applyLeft(value: Either<A, R>): Either<B, R> =
+    this bindLeft { f -> value mapLeft f }
