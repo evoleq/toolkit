@@ -48,16 +48,18 @@ class PayloadSnapshot<B> internal constructor(
 }
 
 /**
- * Attaches a partial payload map without dropping unknown keys. The first unknown key in map
- * iteration order fails with [GraphProblem.UnknownIdentity]. Existing structure is already valid;
+ * Attaches a partial payload map without dropping unknown keys. The first unknown key in captured
+ * entry order fails with [GraphProblem.UnknownIdentity]. Existing structure is already valid;
  * no policy is run. Input containers are copied; opaque payload objects remain caller-owned.
- * Takes O(n + r + p) time and space; reference enumeration reuses [Snapshot.elements].
+ * Takes expected O(p) time and O(p) space for p payloads, using the existing identity index without
+ * enumerating rows or references, including for an empty map. Captures input once before validation;
+ * iteration over a concurrently changing caller map is not guaranteed to be atomic.
  */
 fun <B> Snapshot.withPayloads(payloads: Map<String, B>): GraphResult<PayloadSnapshot<B>> {
-    val identities = elements().asSequence().map { it.id }.toSet()
-    return payloads.keys.firstOrNull { it !in identities }
+    val owned = payloads.toMap()
+    return owned.keys.firstOrNull { !containsIdentity(it) }
         ?.let { GraphResult.Failure(GraphProblem.UnknownIdentity(it)) }
-        ?: GraphResult.Success(PayloadSnapshot(this, payloads))
+        ?: GraphResult.Success(PayloadSnapshot(this, owned))
 }
 
 /**
@@ -65,12 +67,15 @@ fun <B> Snapshot.withPayloads(payloads: Map<String, B>): GraphResult<PayloadSnap
  * retaining its identity-before-reference failure precedence. Only successful structure proceeds
  * to payload collection; absent values create no map entry. Row order and reference multiplicity
  * are preserved. Containers are detached, payload objects shared. O(n + r) time and space.
+ * Captures rows and reference containers once before projecting structure and values; iteration over
+ * concurrently changing caller collections is not guaranteed to be atomic.
  */
-fun <B> List<TypedElement<String, B>>.toPayloadSnapshot(): GraphResult<PayloadSnapshot<B>> =
-    when (val structure = Snapshot.of(map { Element(it.id, it.refs) })) {
+fun <B> List<TypedElement<String, B>>.toPayloadSnapshot(): GraphResult<PayloadSnapshot<B>> {
+    val owned = map { it.copy(refs = it.refs.toList()) }
+    return when (val structure = Snapshot.of(owned.map { Element(it.id, it.refs) })) {
         is GraphResult.Failure -> structure
         is GraphResult.Success -> {
-            val payloads = asSequence().mapNotNull { row ->
+            val payloads = owned.asSequence().mapNotNull { row ->
                 when (val value = row.value) {
                     Option.None -> null
                     // The pair is present even when its payload is null.
@@ -80,3 +85,4 @@ fun <B> List<TypedElement<String, B>>.toPayloadSnapshot(): GraphResult<PayloadSn
             GraphResult.Success(PayloadSnapshot(structure.value, payloads))
         }
     }
+}

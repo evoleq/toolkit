@@ -35,6 +35,9 @@ class Snapshot private constructor(
 ) {
     private val byId: Map<String, Element> = rows.associateBy { it.id }
 
+    /** Expected O(1) identity membership without copying rows or references. */
+    internal fun containsIdentity(id: String): Boolean = byId.containsKey(id)
+
     /** Shares privately owned immutable rows, exposing structure without legacy policy authority. */
     internal fun structuralValue(): Snapshot = Snapshot(rows) {}
 
