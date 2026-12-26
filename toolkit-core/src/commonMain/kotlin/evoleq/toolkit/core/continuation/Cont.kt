@@ -7,6 +7,17 @@ typealias KlCont<R, A, B> = (A) -> Cont<R, B>
  * Pure continuation computation: (A -> R) -> R, with a callable SAM constructor.
  * The supplied final continuation determines how an A becomes the answer R. A computation
  * may skip it or use it more than once. No scheduler, runtime or resource ownership is implied.
+ *
+ * Execution uses only operator [invoke]: write `cont(k)` or `cont { value -> ... }`.
+ * We depart from the `run` naming convention because Kotlin's standard `run` scope
+ * function can silently accept a constant block: `cont.run { "finished" }` returns
+ * `"finished"` without executing the computation. That block has the computation as
+ * its receiver; it is not the final continuation. A computation that would ignore its
+ * continuation and return `"escaped"` is therefore skipped entirely by this scope call.
+ * Migrate former `cont.run(k)` calls to `cont(k)`, including constant callbacks:
+ * use `cont { "finished" }`. Invocation executes the computation, which still decides
+ * whether to call that callback; an escaping computation can return `"escaped"` instead.
+ *
  * Laws hold extensionally for pure functions: compare answers under the same final continuation.
  * Composition uses ordinary function calls and does not guarantee stack safety.
  */
@@ -14,9 +25,6 @@ fun interface Cont<R, out A> {
     // Two overridable entry points could disagree and break map identity for custom implementations.
     operator fun invoke(continuation: (A) -> R): R
 }
-
-/** Named execution forwards to the sole overridable contract; callers must import this extension. */
-fun <R, A> Cont<R, A>.run(continuation: (A) -> R): R = this(continuation)
 
 /** Map feeds f(a) to the final continuation: map(m, f)(k) equals m(a -> k(f(a))). */
 fun <R, A, B> Cont<R, A>.map(f: (A) -> B): Cont<R, B> =
