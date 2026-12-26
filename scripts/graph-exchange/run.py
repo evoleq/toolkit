@@ -115,7 +115,8 @@ def run_stage(name, target, modules, exchange=False, device=None):
     for module in modules:
         tasks.append(f":{module}:{target}")
         if device is not None:
-            require(target == "iosSimulatorArm64Test", "Simulator option on a non-simulator task")
+            require(target in ("iosSimulatorArm64Test", "iosX64Test"),
+                    "Simulator option on a non-simulator task")
             tasks.extend(["--device", device])
     executable = shutil.which("gradle.bat" if os.name == "nt" else "gradle")
     require(executable, "Gradle executable missing")
@@ -177,12 +178,22 @@ def main():
         require(git_head(PROBE) == CANDIDATE, "Candidate checkout mismatch")
         require(git_head(ROOT / "overlay") == metadata["overlay"], "Overlay checkout mismatch")
         hosts = {"mingwX64Test": ("Windows", {"amd64", "x86_64"}),
+                 "macosX64Test": ("Darwin", {"x86_64"}),
+                 "iosX64Test": ("Darwin", {"x86_64"}),
                  "macosArm64Test": ("Darwin", {"arm64", "aarch64"}),
                  "iosSimulatorArm64Test": ("Darwin", {"arm64", "aarch64"})}
         system, machines = hosts[target]
         require(platform.system() == system and platform.machine().lower() in machines,
                 "Actual host architecture cannot execute requested native target")
-        device = simulator_device() if target == "iosSimulatorArm64Test" else None
+        if target in ("macosX64Test", "iosX64Test"):
+            # Intel has no translation key; -i ignores an absent key. A
+            # translated process reports 1 and must never count as Intel evidence.
+            translated = subprocess.run(["sysctl", "-in", "sysctl.proc_translated"],
+                                        capture_output=True, text=True, check=True)
+            metadata["sysctl.proc_translated"] = translated.stdout.strip()
+            require(metadata["sysctl.proc_translated"] in ("", "0"),
+                    "Rosetta cannot provide native Intel evidence")
+        device = simulator_device() if target in ("iosSimulatorArm64Test", "iosX64Test") else None
         if device is not None:
             metadata["simulator_device"] = device
         require(not DEST.exists(), "Probe would overwrite existing candidate source")

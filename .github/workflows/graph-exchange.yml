@@ -14,8 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: iosSimulatorArm64Test
+          - os: macos-15-intel
+            target: macosX64Test
+          - os: macos-15-intel
+            target: iosX64Test
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
