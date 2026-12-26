@@ -1,0 +1,58 @@
+name: Graph exchange evidence
+
+on:
+  push:
+    branches: [test/ui-004-0-b-exchange-67de483]
+
+permissions:
+  contents: read
+
+jobs:
+  exchange:
+    name: ${{ matrix.target }} exchange
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: mingwX64Test
+          - os: macos-15
+            target: macosArm64Test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout overlay separately
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: overlay
+          persist-credentials: false
+      - name: Checkout accepted candidate
+        uses: actions/checkout@v4
+        with:
+          ref: 67de483333c49e390fea8de83bba07baa4d6b93b
+          path: probe
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+          cache-disabled: true
+      - name: Suites and JVM to native to JVM exchange
+        env:
+          EXCHANGE_TARGET: ${{ matrix.target }}
+          OVERLAY_SHA: ${{ github.sha }}
+        run: python overlay/scripts/graph-exchange/run.py
+      - name: Preserve evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: graph-exchange-${{ matrix.target }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
