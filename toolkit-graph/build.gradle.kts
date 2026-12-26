@@ -23,6 +23,7 @@ kotlin {
     macosArm64()
 
     sourceSets {
+        commonMain.dependencies { api(project(":toolkit-type-algebra")) }
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }
