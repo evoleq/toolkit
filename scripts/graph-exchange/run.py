@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import xml.etree.ElementTree as ET
 
-CANDIDATE = "67de483333c49e390fea8de83bba07baa4d6b93b"
+CANDIDATE = "3b237c60c532754d93c99cdd3a8c6030ab1d2074"
 ROOT = Path.cwd()
 PROBE = ROOT / "probe"
 EVIDENCE = ROOT / "evidence"

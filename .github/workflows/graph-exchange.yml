@@ -14,6 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: windows-latest
+            target: mingwX64Test
+          - os: macos-15
+            target: macosArm64Test
+          - os: macos-15
+            target: iosSimulatorArm64Test
           - os: macos-15-intel
             target: macosX64Test
           - os: macos-15-intel
@@ -30,7 +36,7 @@ jobs:
       - name: Checkout accepted candidate
         uses: actions/checkout@v4
         with:
-          ref: 67de483333c49e390fea8de83bba07baa4d6b93b
+          ref: 3b237c60c532754d93c99cdd3a8c6030ab1d2074
           path: probe
           persist-credentials: false
       - uses: actions/setup-java@v4
