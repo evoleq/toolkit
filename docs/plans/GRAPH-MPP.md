@@ -1,6 +1,70 @@
 # Breed Lab UI 004.0.b · ToolKit multiplatform graph module
 
-**Prepared only. No dispatch, implementation, merge or publication authorized.** The next authorized start would be independent reviewer planning through INITIAL_GATE only. The [second-reply study](../../toolkit-serialization/src/commonTest/kotlin/evoleq/toolkit/serialization/graph/typed/extension-study.md) is deferred indefinitely and is no prerequisite.
+**Historical planning intent follows; current R1 amendment is recorded below.** At preparation,
+no dispatch, implementation, merge or publication was authorized, and the next proposed start
+was independent reviewer planning through INITIAL_GATE only. The [second-reply study](../../toolkit-serialization/src/commonTest/kotlin/evoleq/toolkit/serialization/graph/typed/extension-study.md) remains deferred indefinitely and is no prerequisite.
+
+## Current R1 amendment · owner decision after parent review
+
+Authority: owner feedback `d95da46a-6cae-401a-a022-672735120ddb`, incorporating accepted R1
+(DONE revision 38 at ToolKit `67de483333c49e390fea8de83bba07baa4d6b93b`) into joint plan
+`c27d5e33-30c1-4dca-9d14-231e37d0bace`. This amends the historical proposal.
+Parent review `d07fb9c0-9173-4d2a-a946-738dddb8a48e` identified both
+request-dependent removal failures and a conflict between retained compatibility callbacks
+and the original blanket exclusion. This decision resolves that exclusion only for the existing
+compatibility surface. It grants no further API expansion, merge or release.
+
+### Required graph contract and composition boundary
+
+- Legacy `Snapshot.of(elements, policy)` retains its callback, validates structure before invoking
+  it on detached rows, and propagates policy exceptions. `Snapshot.remove(ids)` retains that
+  compatibility behavior: after structural success its candidate uses the retained callback once,
+  including empty removal. Ordered structural equality and hashing exclude policy; equal values
+  do not promise equivalent policy effects or update outcomes.
+- Explicit checked operations (`validateSnapshot`, `createValidatedSnapshot`, `removeValidated`
+  and validated JSON decoding) isolate foreign retained callbacks and apply the explicitly supplied
+  current host policy after structural success. `GraphDecision<E>` carries acceptance or a typed
+  rejection; `ValidatedGraphResult<E>` separates structural failure, typed veto and successful raw
+  structure. Policy exceptions propagate. The host chooses policy and owns provenance, candidate
+  acceptance, publication and later revalidation; neither equality nor acceptance grants authority.
+- Both removal paths share one rule: lexicographically smallest unknown ID, then first repeated
+  known ID by its second occurrence when all requests are known, then first surviving dangling
+  reference in row and reference order. No partial deletion or policy effect on structural failure.
+  Preserve input ownership, single traversal of the caller request, expected O(V+E+K) work and
+  O(K) request storage under ordinary hash assumptions, excluding string and policy costs.
+  A private index groups request positions by ID. Its keys provide membership, and the
+  second position of each repeated ID determines which duplicate appeared first.
+  This costs one stored position per request and a list per distinct ID. A lazy scan
+  of surviving references preserves their order. No public API or dependency changes.
+- JSON v1 remains structural (`version`, `elements`, `id`, `refs`); it carries no policy,
+  payload, vocabulary, provenance, scope or execution authority. Host bindings cannot authenticate
+  swapped endpoints merely because their supplied metadata match.
+- The existing typed payload boundary is separate from structural validity: `TypedElement` and
+  `PayloadSnapshot` attach values by identity without changing structural equality or JSON v1.
+  `Option.None` means no payload; `Option.Some(null)` preserves a present nullable payload.
+  Containers are detached while opaque payload objects remain shared and caller-owned; no payload
+  equality or serialization contract is introduced. Payloads confer no policy authority.
+  Policy composition evaluates the same candidate in order,
+  stops at the first rejection or exception, and uses the accepting policy as identity for stable
+  pure policies; it does not compose provenance or commit effects.
+
+### Separately approved companion work
+
+The owner separately approved type-algebra reuse, Either/Option, Monoid, Cont, State and
+the mathematical notation proposal during R1. The graph uses the existing Option for
+typed payloads. Removal ordering needs none of these additional APIs. The notation
+proposal remains a design document. The L1 measurement follow-up remains open.
+
+### Removal regression evidence
+
+On `67de483`, the shared removal path reported `z` for `[z, a]` and duplicate `b`
+for `[b, b, z, a]`. Both must report unknown `a` before invoking any policy.
+`RemovalOrderTest` reproduces the failure on that baseline and passes on the corrected
+JVM implementation. It exercises both APIs, request permutations, competing failures,
+single input traversal, atomicity and policy invocation counts. The operator also checked
+all 1,555 requests of length zero through four over six IDs against an independent oracle
+for both APIs. The previous platform results cover `67de483` only. Physical iOS ARM64
+execution and interchange remain deferred under the owner's documented exception.
 
 ## Starting point and authority
 
