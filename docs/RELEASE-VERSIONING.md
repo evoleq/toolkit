@@ -24,7 +24,13 @@ The existing CI tests JVM, JS, Wasm, Linux and Windows native, and compiles Andr
 - A reachable vMAJOR.MINOR.PATCH tag is the base for the next version. feat: increments MINOR; BREAKING CHANGE:/feat!: increments MAJOR, or MINOR while 0.x; other package-relevant changes increment PATCH. A new repository starts at v0.1.0. Conventional Commit messages describe intent, **not a proof of compatibility**.
 - Changed modules and the transitive reverse-dependency impact are recorded in the plan. In this first phase, affected modules are verified together, but all modules share one version on release.
 - A successful build of a package-relevant change creates an annotated Git tag and a GitHub source release with a machine-readable compatibility record attached. The record contains the module-version mapping and the exact passing CI run. The evidence covers CI only, **not** a formal proof of source, binary, behavior or wire compatibility.
-- Releases are never created for stale CI commits, and tags are never replaced. GitHub Releases and tagged source commits are separate from Maven publication. JitPack can build tagged source releases on demand; see [experimental JitPack publishing](JITPACK-PUBLISHING.md). Maven Central staging and signing are now configured in a separate, manually dispatched workflow (see [Central publishing](CENTRAL-PUBLISHING.md)); actual publishing remains blocked on namespace verification, Apache-2.0 metadata and release credentials.
+- Releases are never created for stale CI commits, and tags are never replaced. GitHub Releases and tagged source commits are separate from Maven publication. JitPack can build tagged source releases on demand; see [experimental JitPack publishing](JITPACK-PUBLISHING.md). [Central publishing](CENTRAL-PUBLISHING.md) runs automatically after SemVer creates a tag and release. A separate manual workflow supports recovery.
+
+### Graph modules in 0.8.0
+
+The graph feature adds `org.evoleq.toolkit:toolkit-graph` for structural snapshots and `org.evoleq.toolkit:toolkit-graph-json` for JSON v1 exchange. Both follow the repository version. The host supplies application policy and typed payload bindings.
+
+The merge queue uses rebase. Include the feature signal in a commit subject on the branch, since the planner reads Git history and the PR title alone may never reach master.
 
 ## Invariants implemented in the first phase
 
