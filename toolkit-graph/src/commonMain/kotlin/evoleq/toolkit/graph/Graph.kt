@@ -57,26 +57,38 @@ class Snapshot private constructor(
 
     /**
      * Removes exactly [ids] iff every remaining reference is closed. No cascade occurs;
-     * the original snapshot is unchanged on either success or failure. Takes expected
-     * O(k + n + r) time for k requested identities, n elements and r references.
+     * rejects the lexicographically smallest unknown identity first, then the first repeated
+     * known identity (by second occurrence), then the first surviving dangling reference in
+     * element and reference order. Structural failure invokes no policy. On structural success,
+     * the retained legacy policy runs once, even for empty removal; its exceptions propagate.
+     * The original snapshot is unchanged on either success or failure. Captures [ids] in one
+     * traversal using O(k) request storage. Takes expected O(k + n + r) time and space for
+     * k requested identities, n elements and r references, excluding policy and string costs.
      */
     fun remove(ids: List<String>): GraphResult<Snapshot> = removeWithPolicy(ids, policy)
 
     /** Shares structural removal ordering with host-selected validation without inheriting policy. */
     internal fun removeWithPolicy(ids: List<String>, candidatePolicy: GraphPolicy): GraphResult<Snapshot> {
-        val requested = linkedSetOf<String>()
-        for (id in ids) {
-            if (!requested.add(id)) return GraphResult.Failure(GraphProblem.DuplicateRemoval(id))
-            if (id !in byId) return GraphResult.Failure(GraphProblem.UnknownIdentity(id))
+        // A single traversal of the caller captures both membership and occurrence order.
+        val positions = ids.withIndex().groupBy({ it.value }, { it.index })
+        val requested = positions.keys
+        requested.asSequence().filterNot(::containsIdentity).minOrNull()?.let {
+            return GraphResult.Failure(GraphProblem.UnknownIdentity(it))
         }
-        for (row in rows) {
-            if (row.id in requested) continue
-            for (ref in row.refs) {
-                if (ref in requested) {
-                    return GraphResult.Failure(GraphProblem.ReferencedIdentity(ref, row.id))
-                }
+
+        // The first duplicate is determined by the second occurrence, not by key order.
+        positions.entries.asSequence()
+            .filter { it.value.size > 1 }
+            .minByOrNull { it.value[1] }
+            ?.let { return GraphResult.Failure(GraphProblem.DuplicateRemoval(it.key)) }
+
+        val dangling = rows.asSequence()
+            .filterNot { it.id in requested }
+            .mapNotNull { row ->
+                row.refs.firstOrNull { it in requested }?.let { GraphProblem.ReferencedIdentity(it, row.id) }
             }
-        }
+            .firstOrNull()
+        if (dangling != null) return GraphResult.Failure(dangling)
         return of(rows.filterNot { it.id in requested }, candidatePolicy)
     }
 
