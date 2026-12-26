@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from release import ReleaseError, make_record, next_version, plan, project_dependencies, release_impact, validate
+from release import BUILD_TOOL_DEP, dependency_matches, ReleaseError, make_record, next_version, plan, project_dependencies, release_impact, validate
 
 MANIFEST = {
     "schema": 1, "versionPolicy": "repository", "modules": {
@@ -24,6 +24,64 @@ def git(root, *args):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_dependency_declarations_inside_comments_and_strings_are_ignored(self):
+        declaration = 'implementation(project(":toolkit-ghost"))'
+        wrappers = [
+            lambda text: '// ' + text + '\n',
+            lambda text: '/* ' + text + ' */',
+            lambda text: '/* outer /* nested */ ' + text + ' } */',
+            lambda text: '\"\"\"' + text + ' }\"\"\"',
+            lambda text: '\"' + text.replace('\"', '\\\"') + '\"',
+        ]
+        for wrap in wrappers:
+            for scope in ('commonMain', 'commonTest'):
+                with self.subTest(wrapper=wrap(declaration), scope=scope):
+                    build = scope + '.dependencies {\n' + wrap(declaration) + '\n' + (
+                        'api(project(":toolkit-real")) }')
+                    expected = ({"toolkit-real"}, set()) if scope == 'commonMain' else (set(), {"toolkit-real"})
+                    self.assertEqual(project_dependencies(build), expected)
+            with self.subTest(ksp=wrap(declaration)):
+                build = wrap('ksp(project(":toolkit-ghost"))') + '\n' + 'ksp(project(":toolkit-real"))'
+                self.assertEqual([m.group(1) for m in dependency_matches(build, BUILD_TOOL_DEP)],
+                                 ["toolkit-real"])
+
+    def test_dependency_scope_failures_remain_explicit(self):
+        for build in ('commonTest.dependencies {', '}', '/* outer /* nested */'):
+            with self.subTest(build=build), self.assertRaises(ReleaseError):
+                project_dependencies(build)
+
+    def test_commented_declarations_leave_stale_manifest_edges(self):
+        for role, declaration, error in [
+            ('requires', 'api(project(":toolkit-base"))', 'Gradle requires'),
+            ('testRequires', 'commonTest.dependencies { implementation(project(":toolkit-base")) }', 'Gradle testRequires'),
+            ('buildRequires', 'ksp(project(":toolkit-base"))', 'Gradle buildRequires'),
+        ]:
+            with self.subTest(role=role), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / 'compatibility').mkdir()
+                manifest = {"schema": 1, "versionPolicy": "repository", "modules": {
+                    "toolkit-reader": {"requires": {}, role: {"toolkit-base": "same-release"}},
+                    "toolkit-base": {"requires": {}},
+                }}
+                (root / 'settings.gradle.kts').write_text('include(":toolkit-reader")\ninclude(":toolkit-base")')
+                for name in manifest['modules']:
+                    (root / name).mkdir()
+                    (root / name / 'build.gradle.kts').write_text('')
+                (root / 'compatibility/modules.json').write_text(json.dumps(manifest))
+                build = root / 'toolkit-reader/build.gradle.kts'
+                build.write_text(declaration)
+                self.assertEqual(validate(root), manifest)
+                for hidden in ('// ' + declaration, '/* outer /* nested */ ' + declaration + ' */',
+                               '\"\"\"' + declaration + '\"\"\"'):
+                    build.write_text(hidden)
+                    with self.assertRaisesRegex(ReleaseError, error):
+                        validate(root)
+                manifest['modules']['toolkit-reader'][role] = {}
+                (root / 'compatibility/modules.json').write_text(json.dumps(manifest))
+                # Hidden unknown targets must not create spurious edges either.
+                build.write_text('/* outer /* nested */ ' + declaration.replace('toolkit-base', 'toolkit-missing') + ' */')
+                self.assertEqual(validate(root), manifest)
+
     def test_dependency_scope_preserves_edges_in_both_roles(self):
         build = '''kotlin { sourceSets {
             commonTest.dependencies {

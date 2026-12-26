@@ -23,7 +23,7 @@ BUILD_TOOL_DEP = re.compile(
 # Only the static source-set dependency blocks used by this repository are
 # interpreted. Strings/comments are tokens so their braces cannot end a scope.
 GRADLE_TOKEN = re.compile(
-    r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|'
+    r'//[^\n]*|/\*|"""[\s\S]*?"""|'
     r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|'
     r'[A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*|[{}]'
 )
@@ -45,27 +45,56 @@ def run_git(root: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
+def gradle_tokens(build: str):
+    """Static tokens with opaque strings and Kotlin's nested block comments."""
+    position = 0
+    while (token := GRADLE_TOKEN.search(build, position)) is not None:
+        start, value = token.start(), token.group()
+        position = token.end()
+        if value.startswith("/*"):
+            depth, position = 1, start + 2
+            while depth and position < len(build):
+                if build.startswith("/*", position):
+                    depth += 1
+                    position += 2
+                elif build.startswith("*/", position):
+                    depth -= 1
+                    position += 2
+                else:
+                    position += 1
+            if depth:
+                raise ReleaseError("Unterminated Gradle block comment")
+            value = build[start:position]
+        yield start, value
+
+
+def dependency_matches(build: str, pattern):
+    # Match only declarations starting in code, retaining real quoted arguments.
+    starts = {start for start, value in gradle_tokens(build)
+              if not value.startswith(("//", "/*", '"', "'"))}
+    return (match for match in pattern.finditer(build) if match.start() in starts)
+
+
 def project_dependencies(build: str) -> tuple[set[str], set[str]]:
     """Separate static *Test.dependencies edges from production edges."""
     scopes, test_ranges = [], []
     previous = ""
-    for token in GRADLE_TOKEN.finditer(build):
-        value = token.group()
+    for position, value in gradle_tokens(build):
         if value.startswith(("//", "/*")):
             continue
         if value == "{":
-            scopes.append((token.start(), bool(TEST_DEPENDENCIES.fullmatch(previous))))
+            scopes.append((position, bool(TEST_DEPENDENCIES.fullmatch(previous))))
         elif value == "}":
             if not scopes:
                 raise ReleaseError("Unbalanced Gradle dependency scopes")
             start, is_test = scopes.pop()
             if is_test:
-                test_ranges.append((start, token.end()))
+                test_ranges.append((start, position + 1))
         previous = value
     if scopes:
         raise ReleaseError("Unbalanced Gradle dependency scopes")
     production, tests = set(), set()
-    for dependency in PROJECT_DEP.finditer(build):
+    for dependency in dependency_matches(build, PROJECT_DEP):
         target = tests if any(start <= dependency.start() < end
                               for start, end in test_ranges) else production
         target.add(dependency.group(1))
@@ -106,7 +135,7 @@ def validate(root: Path) -> dict:
         actual, actual_test = project_dependencies(build)
         if actual != set(requires):
             raise ReleaseError(f"{module}: Gradle requires={sorted(actual)}, manifest requires={sorted(requires)}")
-        actual_build = set(BUILD_TOOL_DEP.findall(build))
+        actual_build = {match.group(1) for match in dependency_matches(build, BUILD_TOOL_DEP)}
         if actual_build != set(build_requires):
             raise ReleaseError(f"{module}: Gradle buildRequires={sorted(actual_build)}, manifest buildRequires={sorted(build_requires)}")
         if actual_test != set(test_requires):
