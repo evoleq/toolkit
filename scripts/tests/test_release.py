@@ -45,6 +45,28 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual([m.group(1) for m in dependency_matches(build, BUILD_TOOL_DEP)],
                                  ["toolkit-real"])
 
+    def test_project_declarations_after_raw_string_quote_runs(self):
+        for scope in ('commonMain', 'commonTest'):
+            for quotes in (4, 5, 6):
+                for content in ('quoted', 'quoted } implementation(project(":toolkit-ghost"))'):
+                    with self.subTest(scope=scope, quotes=quotes, content=content):
+                        build = (scope + '.dependencies {\nval example = """' + content
+                                 + '"' * quotes + '\n'
+                                 + '/* outer /* nested */ implementation(project(":toolkit-ghost")) } */\n'
+                                 + 'implementation(project(":toolkit-real"))\n}')
+                        expected = ({"toolkit-real"}, set()) if scope == 'commonMain' else (set(), {"toolkit-real"})
+                        self.assertEqual(project_dependencies(build), expected)
+
+    def test_ksp_declarations_after_raw_string_quote_runs(self):
+        for quotes in (4, 5, 6):
+            for content in ('quoted', 'quoted } ksp(project(":toolkit-ghost"))'):
+                with self.subTest(quotes=quotes, content=content):
+                    build = ('val example = """' + content + '"' * quotes + '\n'
+                             + '// ksp(project(":toolkit-ghost"))\n'
+                             + 'ksp(project(":toolkit-real"))')
+                    self.assertEqual([m.group(1) for m in dependency_matches(build, BUILD_TOOL_DEP)],
+                                     ["toolkit-real"])
+
     def test_dependency_scope_failures_remain_explicit(self):
         for build in ('commonTest.dependencies {', '}', '/* outer /* nested */'):
             with self.subTest(build=build), self.assertRaises(ReleaseError):

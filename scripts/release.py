@@ -22,8 +22,9 @@ BUILD_TOOL_DEP = re.compile(
 )
 # Only the static source-set dependency blocks used by this repository are
 # interpreted. Strings/comments are tokens so their braces cannot end a scope.
+# A raw string's closing quote run includes literal quotes before its delimiter.
 GRADLE_TOKEN = re.compile(
-    r'//[^\n]*|/\*|"""[\s\S]*?"""|'
+    r'//[^\n]*|/\*|"""[\s\S]*?"{3,}|'
     r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|'
     r'[A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*|[{}]'
 )
