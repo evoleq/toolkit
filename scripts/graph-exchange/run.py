@@ -67,7 +67,43 @@ def generate(original, groups):
 ''' + source[end:]
 
 
-def run_stage(name, target, modules, exchange=False):
+def simulator_device():
+    # Inspect the selected Xcode installation; let Kotlin's standalone test task
+    # manage execution instead of booting or creating a simulator ourselves.
+    commands = {
+        "xcode-version.txt": ["xcodebuild", "-version"],
+        "xcode-path.txt": ["xcode-select", "-p"],
+        "simulator-runtimes.json": ["xcrun", "simctl", "list", "runtimes", "--json"],
+        "simulator-devices.json": ["xcrun", "simctl", "list", "devices", "available", "--json"],
+    }
+    outputs = {}
+    for filename, command in commands.items():
+        result = subprocess.run(command, capture_output=True, text=True)
+        (EVIDENCE / filename).write_text(result.stdout, encoding="utf-8")
+        (EVIDENCE / (filename + ".stderr")).write_text(result.stderr, encoding="utf-8")
+        require(result.returncode == 0, f"Simulator metadata command failed: {command}")
+        outputs[filename] = result.stdout
+    runtimes = json.loads(outputs["simulator-runtimes.json"])["runtimes"]
+    devices = json.loads(outputs["simulator-devices.json"])["devices"]
+    available = [
+        (runtime, device)
+        for runtime in runtimes
+        if runtime.get("isAvailable") is True
+        and runtime["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
+        for device in devices.get(runtime["identifier"], [])
+        if device.get("isAvailable") is True and device["name"].startswith("iPhone")
+    ]
+    require(available, "No installed available iPhone simulator with an available iOS runtime")
+    runtime, device = sorted(available, key=lambda pair: (
+        tuple(int(part) for part in pair[0]["version"].split(".")),
+        pair[1]["name"], pair[1]["udid"],
+    ))[-1]
+    selection = {"runtime": runtime, "device": device}
+    (EVIDENCE / "selected-simulator.json").write_text(json.dumps(selection, indent=2), encoding="utf-8")
+    return device["udid"]
+
+
+def run_stage(name, target, modules, exchange=False, device=None):
     stage = EVIDENCE / name
     stage.mkdir()
     # Remove stale output before every invocation, then preserve it before the
@@ -75,7 +111,12 @@ def run_stage(name, target, modules, exchange=False):
     for module in MODULES:
         for subdir in ("test-results", "reports/tests"):
             shutil.rmtree(PROBE / module / "build" / subdir, ignore_errors=True)
-    tasks = [f":{module}:{target}" for module in modules]
+    tasks = []
+    for module in modules:
+        tasks.append(f":{module}:{target}")
+        if device is not None:
+            require(target == "iosSimulatorArm64Test", "Simulator option on a non-simulator task")
+            tasks.extend(["--device", device])
     executable = shutil.which("gradle.bat" if os.name == "nt" else "gradle")
     require(executable, "Gradle executable missing")
     # All arguments are fixed task/option tokens; no shell expressions or paths
@@ -136,22 +177,27 @@ def main():
         require(git_head(PROBE) == CANDIDATE, "Candidate checkout mismatch")
         require(git_head(ROOT / "overlay") == metadata["overlay"], "Overlay checkout mismatch")
         hosts = {"mingwX64Test": ("Windows", {"amd64", "x86_64"}),
-                 "macosArm64Test": ("Darwin", {"arm64", "aarch64"})}
+                 "macosArm64Test": ("Darwin", {"arm64", "aarch64"}),
+                 "iosSimulatorArm64Test": ("Darwin", {"arm64", "aarch64"})}
         system, machines = hosts[target]
         require(platform.system() == system and platform.machine().lower() in machines,
                 "Actual host architecture cannot execute requested native target")
+        device = simulator_device() if target == "iosSimulatorArm64Test" else None
+        if device is not None:
+            metadata["simulator_device"] = device
         require(not DEST.exists(), "Probe would overwrite existing candidate source")
         original = SOURCE.read_text(encoding="utf-8")
         (EVIDENCE / "ConsumerExamplesTest.kt").write_text(original, encoding="utf-8")
         # Unmodified candidate suites first, then three real producer/consumer stages.
         run_stage("candidate-jvm", "jvmTest", MODULES)
-        run_stage("candidate-native", target, MODULES)
+        run_stage("candidate-native", target, MODULES, device=device)
         groups = []
         for name, runtime in (("jvm-emit", "jvmTest"), ("native-exchange", target), ("jvm-return", "jvmTest")):
             generated = generate(original, groups)
             DEST.write_text(generated, encoding="utf-8")
             (EVIDENCE / (name + ".kt")).write_text(generated, encoding="utf-8")
-            wires = run_stage(name, runtime, ("toolkit-graph-json",), exchange=True)
+            wires = run_stage(name, runtime, ("toolkit-graph-json",), exchange=True,
+                              device=device if runtime == target else None)
             if groups:
                 require(wires == groups[0], f"{name}: wire bytes differ across runtimes")
             groups.append(wires)

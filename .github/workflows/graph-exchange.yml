@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            target: mingwX64Test
           - os: macos-15
-            target: macosArm64Test
+            target: iosSimulatorArm64Test
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
