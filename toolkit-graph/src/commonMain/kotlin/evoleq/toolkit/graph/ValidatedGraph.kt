@@ -9,6 +9,23 @@ sealed interface GraphDecision<out E> {
 /** A pure decision on a structural snapshot. E identifies rejection data, never policy authority. */
 typealias SnapshotPolicy<E> = (Snapshot) -> GraphDecision<E>
 
+/** Acceptance identity for policy composition with `*`; accepts every candidate without transforming it. */
+fun <E> acceptingSnapshotPolicy(): SnapshotPolicy<E> = { GraphDecision.Accepted }
+
+/**
+ * `first * next` evaluates first, then [next] only on acceptance, using the same candidate instance.
+ * Returns the first rejection unchanged; policy exceptions propagate unchanged and stop evaluation.
+ * For stable pure policies, [acceptingSnapshotPolicy] is a left and right identity and regrouping
+ * is associative, preserving decision and evaluation order. Order itself is significant.
+ * Adds no candidate copies; evaluation costs the sum of the policies reached.
+ */
+operator fun <E> SnapshotPolicy<E>.times(next: SnapshotPolicy<E>): SnapshotPolicy<E> = { candidate ->
+    when (val decision = this(candidate)) {
+        GraphDecision.Accepted -> next(candidate)
+        is GraphDecision.Rejected -> decision
+    }
+}
+
 /**
  * A candidate accepted under the explicitly supplied policy, or a structural failure or typed veto.
  * Success contains raw structure: it confers no authority and retains no typed policy. The host must
