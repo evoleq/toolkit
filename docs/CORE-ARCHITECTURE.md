@@ -25,7 +25,7 @@ Each independent algebraic structure has its own namespace. This is deliberate *
 
 ```text
 evoleq.toolkit.core
-├── state           State, KlState, Return, Update, Get, map, multiply, bind, *
+├── state           State, KlState, Return, Update, Get, Run, map, multiply, bind, *
 ├── reader          Reader, IdReader, map, *
 │   └── maps        Get(key), GetForSure(key)
 ├── writer          Writer, contraMap, write
@@ -128,6 +128,33 @@ The top-level, capitalized `Update` is intentionally a **Kleisli constructor**, 
 The important distinction is between **changing the state** and **discarding the value**. Returning `Unit` is appropriate for an intentionally value-less computation, but not as the default helper for an operation that is meant to be chained. Here the primitive is a `KlState<S,A,A>`: it forwards its input `A` unchanged while updating `S`.
 
 `multiply` threads the **outer successor state** into the inner computation, and `bind` is defined as `map(kleisli).multiply()`. This also makes the connection to the monad multiplication `μ` explicit. The alias `KlState` remains an ordinary function type (no unsupported Higher Kinds claimed).
+
+State execution uses the standalone `Run(m)(s)` or direct `m(s)` syntax. `Run(m)`
+returns `(S) -> Pair<A, S>` without executing the computation. It delegates to
+the canonical `run` hook retained from 0.7.1, as do the unchanged `map` and
+`multiply` operations. For every `s`, lawful implementations must satisfy
+`Run(m)(s) == m(s) && m(s) == m.run(s)`, including both result and successor state.
+This is a contract rather than structural enforcement: custom implementors
+should implement `run` and inherit `invoke`. Overriding `invoke` requires the
+same coherence. The abstract `run` and default `invoke` remain unchanged for
+source and binary compatibility. Consumers should migrate execution calls to
+`Run(m)(s)` or `m(s)`. No warning or deprecation is introduced, and removal of
+the legacy hook is reserved for a later breaking boundary.
+
+```kotlin
+import evoleq.toolkit.core.state.Run
+import evoleq.toolkit.core.state.State
+
+val t = "payload"
+val m: State<Int, String> = State { s -> t to s }
+val execution: (Int) -> Pair<String, Int> = Run(m)
+check(execution(5) == m(5))
+check(m(5) == ("payload" to 5))
+```
+
+Here `State { s -> t to s }` is SAM construction using the expected type. It
+implements the abstract `run` method. It is not invocation of an existing State
+instance, and it needs no companion.
 
 ### Construction, composition and import aliases
 
