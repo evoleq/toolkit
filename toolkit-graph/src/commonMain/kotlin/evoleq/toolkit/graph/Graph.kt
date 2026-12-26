@@ -35,6 +35,9 @@ class Snapshot private constructor(
 ) {
     private val byId: Map<String, Element> = rows.associateBy { it.id }
 
+    /** Shares privately owned immutable rows, exposing structure without legacy policy authority. */
+    internal fun structuralValue(): Snapshot = Snapshot(rows) {}
+
     /** Returns an owned copy in construction order; takes O(n + r) time and space. */
     fun elements(): List<Element> = rows.map { it.copy(refs = it.refs.toList()) }
 
@@ -54,7 +57,10 @@ class Snapshot private constructor(
      * the original snapshot is unchanged on either success or failure. Takes expected
      * O(k + n + r) time for k requested identities, n elements and r references.
      */
-    fun remove(ids: List<String>): GraphResult<Snapshot> {
+    fun remove(ids: List<String>): GraphResult<Snapshot> = removeWithPolicy(ids, policy)
+
+    /** Shares structural removal ordering with host-selected validation without inheriting policy. */
+    internal fun removeWithPolicy(ids: List<String>, candidatePolicy: GraphPolicy): GraphResult<Snapshot> {
         val requested = linkedSetOf<String>()
         for (id in ids) {
             if (!requested.add(id)) return GraphResult.Failure(GraphProblem.DuplicateRemoval(id))
@@ -68,7 +74,7 @@ class Snapshot private constructor(
                 }
             }
         }
-        return of(rows.filterNot { it.id in requested }, policy)
+        return of(rows.filterNot { it.id in requested }, candidatePolicy)
     }
 
     override fun equals(other: Any?): Boolean =
