@@ -115,7 +115,9 @@
       "publication": "kmp"
     },
     "toolkit-graph": {
-      "requires": {},
+      "requires": {
+        "toolkit-type-algebra": "same-release"
+      },
       "publication": "kmp"
     },
     "toolkit-graph-json": {
