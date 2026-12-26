@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from release import ReleaseError, make_record, next_version, plan, release_impact, validate
+from release import ReleaseError, make_record, next_version, plan, project_dependencies, release_impact, validate
 
 MANIFEST = {
     "schema": 1, "versionPolicy": "repository", "modules": {
@@ -24,6 +24,75 @@ def git(root, *args):
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_dependency_scope_preserves_edges_in_both_roles(self):
+        build = '''kotlin { sourceSets {
+            commonTest.dependencies {
+                /* } */
+                implementation(kotlin("test}"))
+                implementation(project(":toolkit-shared"))
+            }
+            jvmTest.dependencies { api(project(":toolkit-helper")) }
+            commonMain.dependencies { api(project(":toolkit-shared")) }
+        } }
+        dependencies { runtimeOnly(project(":toolkit-runtime")) }
+        '''
+        self.assertEqual(project_dependencies(build),
+                         ({"toolkit-shared", "toolkit-runtime"},
+                          {"toolkit-shared", "toolkit-helper"}))
+
+    def test_scoped_test_dependencies_remain_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "compatibility").mkdir()
+            manifest = {"schema": 1, "versionPolicy": "repository", "modules": {
+                "toolkit-reader": {"requires": {"toolkit-base": "same-release"},
+                                   "testRequires": {"toolkit-helper": "same-release"}},
+                "toolkit-base": {"requires": {}},
+                "toolkit-helper": {"requires": {}},
+            }}
+            (root / "settings.gradle.kts").write_text("\n".join(
+                f'include(":{m}")' for m in manifest["modules"]))
+            for module in manifest["modules"]:
+                (root / module).mkdir()
+                (root / module / "build.gradle.kts").write_text("")
+            path = root / "compatibility/modules.json"
+            path.write_text(json.dumps(manifest))
+            build = root / "toolkit-reader/build.gradle.kts"
+            production = 'commonMain.dependencies { api(project(":toolkit-base")) }'
+            tests = '''commonTest.dependencies {
+                // A comment with } must not close the test scope.
+                implementation(kotlin("test}"))
+                implementation(project(":toolkit-helper"))
+            }'''
+            build.write_text(production + "\n" + tests)
+            self.assertEqual(validate(root), manifest)
+            self.assertEqual(release_impact(
+                ["toolkit-helper/src/commonMain/kotlin/A.kt"], manifest),
+                (["toolkit-helper"], ["toolkit-helper"]))
+            proposal = {"release": True, "nextTag": "v1.0.0", "version": "1.0.0",
+                        "commit": "example", "previousTag": None}
+            record = make_record(proposal, manifest, "123")
+            self.assertEqual(record["modules"]["toolkit-reader"]["testRequires"],
+                             {"toolkit-helper": "1.0.0"})
+            self.assertEqual(record["modules"]["toolkit-reader"]["requires"],
+                             {"toolkit-base": "1.0.0"})
+            # Test scope must neither satisfy nor hide production drift.
+            for source, error in [
+                (tests, "Gradle requires"),
+                (production, "Gradle testRequires"),
+                (production + tests + '\nimplementation(project(":toolkit-helper"))', "Gradle requires"),
+                (production + tests + '\nksp(project(":toolkit-helper"))', "Gradle buildRequires"),
+            ]:
+                with self.subTest(source=source):
+                    build.write_text(source)
+                    with self.assertRaisesRegex(ReleaseError, error):
+                        validate(root)
+            build.write_text(production + tests)
+            manifest["modules"]["toolkit-reader"]["testRequires"] = {"toolkit-missing": "same-release"}
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ReleaseError, "unknown"):
+                validate(root)
+
     def test_semver(self):
         examples = [
             (None, "", ("v0.1.0", "initial")),
