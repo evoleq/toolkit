@@ -39,6 +39,9 @@
       "requires": {
         "toolkit-result": "same-release"
       },
+      "testRequires": {
+        "toolkit-graph": "same-release"
+      },
       "publication": "kmp"
     },
     "toolkit-context": {

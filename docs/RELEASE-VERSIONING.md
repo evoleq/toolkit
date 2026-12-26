@@ -29,12 +29,22 @@ The existing CI tests JVM, JS, Wasm, Linux and Windows native, and compiles Andr
 ## Invariants implemented in the first phase
 
 1. The manifest's module set matches Gradle's settings.gradle.kts module set.
-2. Every declared internal module dependency matches the corresponding Gradle project(...) dependency, with no unknown modules or dependency cycles.
+2. Every declared internal module dependency matches the corresponding Gradle project(...) dependency, with no unknown modules; production and KSP dependencies have no cycles. Test edges are tracked separately as described below.
 3. Internal dependencies in a release record resolve to the *same* repository release version.
 4. A planned new tag is strictly above the highest reachable SemVer tag, and is only emitted for package-relevant changes.
 5. Tagging runs only after a successful CI run against the exact current master commit.
 
 The compatibility record is a **release snapshot**, not a computed compatibility matrix across historical versions. The validator recognizes static api(project(...))/implementation(project(...)) and ksp(project(...)) declarations. The release planner treats JVM src/main changes as package-relevant and excludes explicitly non-published test fixtures. Unusual dynamic dependency declarations require extending the adapter.
+
+Static project dependencies inside `*Test.dependencies { ... }` source-set blocks
+are mirrored separately in optional `testRequires` maps (default empty), including
+their same-release versions in release records. These test edges are checked for
+manifest drift and unknown/self references, but do not become published runtime
+dependencies, contribute to release impact propagation, or enter the production
+and KSP dependency cycle graph. An edge present in both production and tests must
+appear in both maps. Production `requires` and KSP `buildRequires` validation and
+cycle checks remain unchanged. This adapter recognizes the repository's static
+source-set block syntax; other dependency syntax requires extending it explicitly.
 
 ## Next stages
 

@@ -20,6 +20,14 @@ PROJECT_DEP = re.compile(
 BUILD_TOOL_DEP = re.compile(
     r'\bksp\s*\(\s*project\s*\(\s*["\']:([^"\']+)["\']\s*\)\s*\)'
 )
+# Only the static source-set dependency blocks used by this repository are
+# interpreted. Strings/comments are tokens so their braces cannot end a scope.
+GRADLE_TOKEN = re.compile(
+    r'//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|'
+    r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|'
+    r'[A-Za-z_]\w*(?:\s*\.\s*[A-Za-z_]\w*)*|[{}]'
+)
+TEST_DEPENDENCIES = re.compile(r'\w+Test\s*\.\s*dependencies')
 BREAKING = re.compile(r"(?m)^(?:[a-z][\w-]*(?:\([^)]+\))?!:|BREAKING[ -]CHANGE\s*:)")
 FEATURE = re.compile(r"(?m)^feat(?:\([^)]+\))?:")
 REPOSITORY = "evoleq/toolkit"
@@ -35,6 +43,33 @@ def run_git(root: Path, *args: str) -> str:
         check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     return result.stdout.strip()
+
+
+def project_dependencies(build: str) -> tuple[set[str], set[str]]:
+    """Separate static *Test.dependencies edges from production edges."""
+    scopes, test_ranges = [], []
+    previous = ""
+    for token in GRADLE_TOKEN.finditer(build):
+        value = token.group()
+        if value.startswith(("//", "/*")):
+            continue
+        if value == "{":
+            scopes.append((token.start(), bool(TEST_DEPENDENCIES.fullmatch(previous))))
+        elif value == "}":
+            if not scopes:
+                raise ReleaseError("Unbalanced Gradle dependency scopes")
+            start, is_test = scopes.pop()
+            if is_test:
+                test_ranges.append((start, token.end()))
+        previous = value
+    if scopes:
+        raise ReleaseError("Unbalanced Gradle dependency scopes")
+    production, tests = set(), set()
+    for dependency in PROJECT_DEP.finditer(build):
+        target = tests if any(start <= dependency.start() < end
+                              for start, end in test_ranges) else production
+        target.add(dependency.group(1))
+    return production, tests
 
 
 def validate(root: Path) -> dict:
@@ -61,15 +96,21 @@ def validate(root: Path) -> dict:
         build_requires = definition.get("buildRequires", {})
         if not isinstance(build_requires, dict) or any(value != "same-release" for value in build_requires.values()):
             raise ReleaseError(f"{module}: buildRequires must map module names to 'same-release'")
-        if module in (requires.keys() | build_requires.keys()) or not (requires.keys() | build_requires.keys()) <= modules.keys():
+        test_requires = definition.get("testRequires", {})
+        if not isinstance(test_requires, dict) or any(value != "same-release" for value in test_requires.values()):
+            raise ReleaseError(f"{module}: testRequires must map module names to 'same-release'")
+        dependencies = requires.keys() | build_requires.keys() | test_requires.keys()
+        if module in dependencies or not dependencies <= modules.keys():
             raise ReleaseError(f"{module}: invalid, unknown or self dependency")
         build = (root / module / "build.gradle.kts").read_text()
-        actual = set(PROJECT_DEP.findall(build))
+        actual, actual_test = project_dependencies(build)
         if actual != set(requires):
             raise ReleaseError(f"{module}: Gradle requires={sorted(actual)}, manifest requires={sorted(requires)}")
         actual_build = set(BUILD_TOOL_DEP.findall(build))
         if actual_build != set(build_requires):
             raise ReleaseError(f"{module}: Gradle buildRequires={sorted(actual_build)}, manifest buildRequires={sorted(build_requires)}")
+        if actual_test != set(test_requires):
+            raise ReleaseError(f"{module}: Gradle testRequires={sorted(actual_test)}, manifest testRequires={sorted(test_requires)}")
     visited, visiting = set(), set()
 
     def visit(module: str) -> None:
@@ -184,6 +225,9 @@ def make_record(proposal: dict, manifest: dict, ci_run: str) -> dict:
                 "requires": {dep: version for dep in spec["requires"]},
                 "buildRequires": {
                     dep: version for dep in spec.get("buildRequires", {})
+                },
+                "testRequires": {
+                    dep: version for dep in spec.get("testRequires", {})
                 },
             } for module, spec in sorted(manifest["modules"].items())
         },
