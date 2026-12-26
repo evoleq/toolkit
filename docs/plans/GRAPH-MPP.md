@@ -32,3 +32,11 @@ Out of scope are the reply study, graph rendering, UI changes, the bridge, confi
 ## Carry-over evidence for preflight
 
 [CI 51555121499](https://github.com/evoleq/toolkit/actions/runs/51555121499) passed on the second attempt. [Windows](https://github.com/evoleq/toolkit/actions/runs/51555121499/job/159336338005) ran the serialization test task. [Apple](https://github.com/evoleq/toolkit/actions/runs/51555121499/job/159345022151) reported the serialization macosX64Test task as SKIPPED. Require actual test reports on compatible hosts. None of the six deferred wire probes can be inferred from that workflow.
+
+## L1 follow-up: validated snapshot indexing
+
+Measure duplicate identity-index creation in fresh validated snapshots before proposing an
+optimization. Compare the smallest reuse of the validated index against current construction
+costs and ownership guarantees. Preserve isolation from foreign legacy policies: structural
+projections and host-selected validation must never acquire or execute another snapshot's
+retained policy. This is a measurement follow-up only; no L1 implementation is included.
